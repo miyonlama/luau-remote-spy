@@ -1,6 +1,6 @@
 # luau-remote-spy
 
-Client-side Luau remote spy: logs RemoteEvent and RemoteFunction traffic for script development.
+Client-side Luau remote spy with an on-screen UI: logs RemoteEvent and RemoteFunction traffic for script development.
 
 ## Load
 
@@ -8,16 +8,25 @@ Client-side Luau remote spy: logs RemoteEvent and RemoteFunction traffic for scr
 loadstring(game:HttpGet("https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/remote_spy.luau"))()
 ```
 
-## Use
+## UI
 
-- Console output: `[RemoteSpy #id] Direction Path:Method(args)`.
+- **Spy: ON / OFF** toggles logging. OFF makes the hooks pass through immediately.
+- **Copy Logs** copies all current log lines with `setclipboard`.
+- **Clear Logs** empties `RemoteSpy.Logs`.
+- Log panel shows the newest 80 entries; title bar is draggable.
+
+## API
+
 - `getgenv().RemoteSpy.Logs` holds entries: `{ id, time, direction, method, remote, name, args, result }`.
-- `getgenv().RemoteSpy.Dump(id)` prints one entry; `Clear()` empties the log.
-- `Enabled`, `Verbose`, and `MaxLogs` toggle behavior.
+- `getgenv().RemoteSpy.Dump(id)` prints one entry.
+- `getgenv().RemoteSpy.Export()` returns all entries as newline-joined text.
+- `Enabled`, `Verbose`, `MaxLogs`, `UiMaxLines` are configurable.
 
-## Notes
+## Performance and limits
 
+- Console printing is off by default (`Verbose = false`); UI refresh runs every 0.35s.
+- Log serialization is cached per entry; only visible entries are rendered during refresh.
+- `__newindex` is not hooked, so incoming `OnClientInvoke` callbacks are not logged.
 - Requires a client executor exposing `hookmetamethod`, `getnamecallmethod`, and `getgenv`.
 - Inject once per session; re-running stacks hooks.
 - Incoming `OnClientEvent` connections made before injection are not captured.
-- Incoming `OnClientInvoke` capture depends on `__newindex` hook support.
