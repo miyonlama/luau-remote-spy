@@ -419,16 +419,16 @@ local function createUI()
     content.Parent = scroll
 
     local icon = Instance.new("TextButton")
-    icon.Name = "ToggleIcon"
+    icon.Name = "PanelToggleIcon"
     icon.Size = UDim2.new(0, iconSize, 0, iconSize)
     icon.Position = UDim2.new(0, screen.X - iconSize - 14, 0, math.floor(screen.Y * 0.3))
-    icon.BackgroundColor3 = Color3.fromRGB(34, 120, 72)
+    icon.BackgroundColor3 = Color3.fromRGB(42, 46, 60)
     icon.BorderSizePixel = 0
     icon.AutoButtonColor = false
     icon.Font = Enum.Font.GothamBold
-    icon.TextSize = 12
+    icon.TextSize = 11
     icon.TextColor3 = Color3.fromRGB(240, 244, 250)
-    icon.Text = "ON"
+    icon.Text = "Hide"
     icon.ZIndex = 5
     icon.Parent = gui
 
@@ -438,8 +438,23 @@ local function createUI()
 
     local iconStroke = Instance.new("UIStroke")
     iconStroke.Thickness = 2
-    iconStroke.Color = Color3.fromRGB(120, 220, 160)
+    iconStroke.Color = Color3.fromRGB(110, 120, 150)
     iconStroke.Parent = icon
+
+    local function refreshIcon()
+        icon.Text = main.Visible and "Hide" or "Show"
+        icon.BackgroundColor3 = main.Visible
+            and Color3.fromRGB(42, 46, 60)
+            or Color3.fromRGB(34, 120, 72)
+        iconStroke.Color = main.Visible
+            and Color3.fromRGB(110, 120, 150)
+            or Color3.fromRGB(120, 220, 160)
+    end
+
+    local function togglePanel()
+        main.Visible = not main.Visible
+        refreshIcon()
+    end
 
     local function refreshState()
         local enabled = Spy.Enabled
@@ -447,13 +462,6 @@ local function createUI()
         toggleBtn.BackgroundColor3 = enabled
             and Color3.fromRGB(34, 120, 72)
             or Color3.fromRGB(110, 45, 45)
-        icon.Text = enabled and "ON" or "OFF"
-        icon.BackgroundColor3 = enabled
-            and Color3.fromRGB(34, 120, 72)
-            or Color3.fromRGB(110, 45, 45)
-        iconStroke.Color = enabled
-            and Color3.fromRGB(120, 220, 160)
-            or Color3.fromRGB(190, 95, 95)
     end
 
     local function toggleSpy()
@@ -462,6 +470,7 @@ local function createUI()
     end
 
     refreshState()
+    refreshIcon()
 
     toggleBtn.MouseButton1Click:Connect(toggleSpy)
 
@@ -529,7 +538,7 @@ local function createUI()
                     local wasTap = not iconMoved
                     iconTouchInput = nil
                     if wasTap then
-                        toggleSpy()
+                        togglePanel()
                     end
                 end
             end)

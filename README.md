@@ -10,8 +10,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/miyonlama/luau-remote
 
 ## UI
 
-- **Spy: ON / OFF** or the floating round **ON / OFF** icon toggles logging; they stay in sync. OFF makes the hooks pass through immediately.
-- The round icon is draggable with mouse or touch; a tap toggles the spy, a drag moves it. Both the icon and the title bar are clamped to the screen.
+- **Spy: ON / OFF** toggles logging. OFF makes the hooks pass through immediately.
+- The floating round **Hide / Show** icon toggles the panel's visibility and stays visible when the panel is hidden. It is draggable with mouse or touch: a tap toggles the panel, a drag moves the icon. Both the icon and the title bar are clamped to the screen.
 - **Copy Logs** copies all current log lines with `setclipboard`.
 - **Clear Logs** empties `RemoteSpy.Logs`.
 - Log panel shows the newest 80 entries; title bar is draggable.
