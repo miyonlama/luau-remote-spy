@@ -1,12 +1,13 @@
 --!nocheck
--- hub-version: 2
--- BGS Hub: chest auto-collect and remote spy in one panel.
+-- hub-version: 3
+-- BGS Hub: chest auto-collect, island flight and remote spy in one panel.
 
-local HUB_VERSION = 2
+local HUB_VERSION = 3
 local HUB_RAW_URL = "https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/hub.luau"
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local genv = (typeof(getgenv) == "function" and getgenv()) or _G
@@ -675,12 +676,16 @@ local tabDefs = {
 		title = "Chests",
 		subtitle = "CollectChestReward per ready island · AutoCollect world sweep",
 	},
+	Event = {
+		title = "Event",
+		subtitle = "Unlock all islands · fly 1 m to 1531 m · Jumping/Freefall",
+	},
 	Debug = {
 		title = "Debug",
 		subtitle = "Remote spy · self-test · activity log",
 	},
 }
-local tabOrder = { "Chests", "Debug" }
+local tabOrder = { "Chests", "Event", "Debug" }
 local tabButtons = {}
 
 for index, id in ipairs(tabOrder) do
@@ -830,6 +835,7 @@ local function makeSeparator(parent, y)
 end
 
 local pageChests = makePage("Chests")
+local pageEvent = makePage("Event")
 local pageDebug = makePage("Debug")
 
 -- Chests page
@@ -933,6 +939,180 @@ mk("UIListLayout", {
 	Padding = UDim.new(0, 2),
 	SortOrder = Enum.SortOrder.LayoutOrder,
 }, islandList)
+
+-- Event page
+
+local ON_BG = Color3.fromRGB(36, 98, 66)
+local OFF_BG = Color3.fromRGB(48, 42, 72)
+
+local EVENT_START_Y = 1
+local EVENT_END_Y = 1531
+local EVENT_SPEED = 60
+
+local eventState = {
+	flying = false,
+	height = EVENT_START_Y,
+	state = "idle",
+	speed = EVENT_SPEED,
+}
+
+local flightConn
+local eventBtn
+local eventStatus
+local eventBar
+
+local function christmasColumn()
+	local floating = workspace:FindFirstChild("FloatingIslands")
+	local folder = floating and floating:FindFirstChild("Christmas World")
+	if not folder then
+		return nil
+	end
+	local minX, maxX, minZ, maxZ
+	for _, desc in ipairs(folder:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			local p = desc.Position
+			minX = minX and math.min(minX, p.X) or p.X
+			maxX = maxX and math.max(maxX, p.X) or p.X
+			minZ = minZ and math.min(minZ, p.Z) or p.Z
+			maxZ = maxZ and math.max(maxZ, p.Z) or p.Z
+		end
+	end
+	if not minX then
+		return nil
+	end
+	return (minX + maxX) / 2, (minZ + maxZ) / 2
+end
+
+local function refreshEventUI()
+	if not eventBtn then
+		return
+	end
+	eventBtn.BackgroundColor3 = eventState.flying and ON_BG or OFF_BG
+	eventStatus.Text = string.format("%s · %.0f m / %d m", eventState.state, eventState.height, EVENT_END_Y)
+	if eventState.flying then
+		eventStatus.TextColor3 = COLORS.accent
+	elseif eventState.state == "done" then
+		eventStatus.TextColor3 = COLORS.good
+	else
+		eventStatus.TextColor3 = COLORS.muted
+	end
+	eventBar.Size = UDim2.new(math.clamp(eventState.height / EVENT_END_Y, 0, 1), 0, 1, 0)
+end
+
+local function stopFlight(reason)
+	if flightConn then
+		flightConn:Disconnect()
+		flightConn = nil
+	end
+	eventState.flying = false
+	eventState.state = reason or eventState.state
+	refreshEventUI()
+end
+
+local function startFlight()
+	if eventState.flying then
+		stopFlight("stopped")
+		addActivity("Unlock all islands stopped", "info")
+		return
+	end
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if not (hrp and humanoid) then
+		eventState.state = "no character"
+		refreshEventUI()
+		addActivity("Unlock all islands: no character", "warn")
+		return
+	end
+	local colX, colZ = christmasColumn()
+	local baseX = colX or hrp.Position.X
+	local baseZ = colZ or hrp.Position.Z
+	local y = EVENT_START_Y
+	eventState.flying = true
+	eventState.height = y
+	eventState.state = "flying"
+	hrp.CFrame = CFrame.new(baseX, y, baseZ)
+	pcall(function()
+		humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	end)
+	addActivity("Unlock all islands: 1m -> 1531m", "ok")
+	flightConn = RunService.RenderStepped:Connect(function(dt)
+		if not eventState.flying then
+			return
+		end
+		local c = player.Character
+		local rootPart = c and c:FindFirstChild("HumanoidRootPart")
+		local hum = c and c:FindFirstChildOfClass("Humanoid")
+		if not (rootPart and hum) or hum.Health <= 0 then
+			stopFlight("character reset")
+			addActivity("Unlock all islands: character reset", "warn")
+			return
+		end
+		y = math.min(EVENT_END_Y, y + eventState.speed * math.min(dt, 0.1))
+		eventState.height = y
+		local humanoidState = hum:GetState()
+		if humanoidState ~= Enum.HumanoidStateType.Jumping and humanoidState ~= Enum.HumanoidStateType.Freefall then
+			pcall(function()
+				hum:ChangeState(Enum.HumanoidStateType.Jumping)
+			end)
+		end
+		rootPart.CFrame = CFrame.new(baseX, y, baseZ)
+		pcall(function()
+			rootPart.AssemblyLinearVelocity = Vector3.zero
+		end)
+		if y >= EVENT_END_Y then
+			stopFlight("done")
+			addActivity("Unlock all islands: reached 1531m", "ok")
+		end
+	end)
+	refreshEventUI()
+end
+
+local eventCard = makeCard(pageEvent, 1, 136)
+label(eventCard, {
+	Text = "Unlock all islands",
+	Position = UDim2.fromOffset(16, 10),
+	Size = UDim2.new(1, -160, 0, 18),
+	Font = FONT_MED,
+	TextSize = 13,
+})
+label(eventCard, {
+	Text = "Fly the character from 1 m to 1531 m, bottom to top, in Jumping/Freefall state (Christmas World).",
+	Position = UDim2.fromOffset(16, 28),
+	Size = UDim2.new(1, -160, 0, 32),
+	TextSize = 11,
+	TextColor3 = COLORS.muted,
+	TextWrapped = true,
+})
+eventBtn = button(eventCard, {
+	Size = UDim2.fromOffset(128, 28),
+	Position = UDim2.new(1, -144, 0, 18),
+	Text = "Unlock All Islands",
+	TextSize = 11,
+})
+eventStatus = label(eventCard, {
+	Text = string.format("idle · %d m / %d m", EVENT_START_Y, EVENT_END_Y),
+	Position = UDim2.fromOffset(16, 78),
+	Size = UDim2.new(1, -32, 0, 18),
+	TextSize = 11,
+	TextColor3 = COLORS.muted,
+})
+local eventBarBg = mk("Frame", {
+	Position = UDim2.fromOffset(16, 104),
+	Size = UDim2.new(1, -32, 0, 8),
+	BackgroundColor3 = COLORS.field,
+	BorderSizePixel = 0,
+}, eventCard)
+uiCorner(eventBarBg, 4)
+eventBar = mk("Frame", {
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = COLORS.accent,
+	BorderSizePixel = 0,
+}, eventBarBg)
+uiCorner(eventBar, 4)
+
+eventBtn.Activated:Connect(startFlight)
+refreshEventUI()
 
 -- Debug page
 
@@ -1135,7 +1315,7 @@ end
 
 local uiState = { stopped = false }
 local activeTab = "Chests"
-local pages = { Chests = pageChests, Debug = pageDebug }
+local pages = { Chests = pageChests, Event = pageEvent, Debug = pageDebug }
 
 local function setTab(id)
 	activeTab = id
@@ -1216,6 +1396,7 @@ local function destroy()
 	end
 	uiState.stopped = true
 	chestState.stopped = true
+	stopFlight("stopped")
 	Spy.Enabled = false
 	for _, conn in ipairs(conns) do
 		pcall(function()
@@ -1231,15 +1412,13 @@ local hubRef = {
 	Version = HUB_VERSION,
 	Spy = Spy,
 	State = chestState,
+	Event = eventState,
 	Activity = activity,
 	Destroy = destroy,
 }
 genv.BGSHub = hubRef
 
 -- Chest buttons + UI refresh
-
-local ON_BG = Color3.fromRGB(36, 98, 66)
-local OFF_BG = Color3.fromRGB(48, 42, 72)
 
 local function refreshChestButtons()
 	autoBtn.Text = chestState.autoCollect and "ON" or "OFF"
@@ -1549,6 +1728,7 @@ end))
 
 setTab(activeTab)
 refreshChestButtons()
+refreshEventUI()
 refreshSpyButtons()
 addActivity("Panel loaded", "info")
 addActivity("Ready for self-test", "info")
@@ -1562,6 +1742,7 @@ task.spawn(function()
 	local lastSpySig = tostring(#Spy.Logs) .. ":" .. (Spy.Logs[#Spy.Logs] and Spy.Logs[#Spy.Logs].id or 0)
 	while not uiState.stopped and gui.Parent do
 		local total, ready = refreshIslands()
+		refreshEventUI()
 		if Spy.Enabled ~= lastSpyEnabled then
 			lastSpyEnabled = Spy.Enabled
 			refreshSpyButtons()
