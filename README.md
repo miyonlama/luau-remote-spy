@@ -6,6 +6,20 @@ Client-side Luau scripts with on-screen UIs.
 
 - `remote_spy.luau` — logs RemoteEvent and RemoteFunction traffic.
 - `auto_chest_collect.luau` — Bubble Gum Simulator auto chest collect (direct `CollectChestReward` per ready island, plus optional `AutoCollect` world-key sweep).
+- `hub.luau` — single-panel hub: chest auto-collect in the **Chests** tab, remote spy and diagnostics in the **Debug** tab.
+
+## Load hub
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/hub.luau"))()
+```
+
+Hub panels:
+
+- **Chests**: Auto Collect, Pass Sweep, Teleport fallback toggles; live chest island list (found / ready) scanned from `Workspace.FloatingIslands`; footer shows islands, ready count, sends, pass status.
+- **Debug**: script version with hosted `hub-version` check; self-test (remotes present, spy hooks installed, chest islands found, `GetPlayerPasses` resolved; copies report); remote spy log with Spy ON/OFF, Copy, Clear; activity log with Copy.
+- Window: draggable header, `-` minimize to floating draggable **HUB** button, `x` unloads UI and stops loops, `RightShift` toggles visibility.
+- State exposed as `getgenv().BGSHub` (`Version`, `Spy`, `State`, `Activity`, `Destroy`). Re-running destroys the old hub, reuses live spy hooks, and re-creates the UI.
 
 ## Load remote spy
 
