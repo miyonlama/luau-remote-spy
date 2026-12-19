@@ -1,12 +1,25 @@
 # luau-remote-spy
 
-Client-side Luau remote spy with an on-screen UI: logs RemoteEvent and RemoteFunction traffic for script development.
+Client-side Luau scripts with on-screen UIs.
 
-## Load
+## Files
+
+- `remote_spy.luau` — logs RemoteEvent and RemoteFunction traffic.
+- `auto_chest_collect.luau` — Bubble Gum Simulator auto chest collect (direct `CollectChestReward` per ready island, plus optional `AutoCollect` world-key sweep).
+
+## Load remote spy
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/remote_spy.luau"))()
 ```
+
+## Load auto chest collect
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/auto_chest_collect.luau"))()
+```
+
+Auto chest collect panel: **Auto Collect** toggles `CollectChestReward` for each ready chest island found under `Workspace.FloatingIslands`; **Pass Sweep** also fires `AutoCollect` for every world key every 8 s. It teleports to a ready chest before retrying if the first call left the chest ready. State is exposed as `getgenv().AutoChestCollect`.
 
 ## UI
 
