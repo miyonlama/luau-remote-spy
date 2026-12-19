@@ -276,6 +276,20 @@ local function createUI()
         existing:Destroy()
     end
 
+    local function screenSize()
+        local cam = workspace.CurrentCamera
+        local size = cam and cam.ViewportSize or Vector2.new(1280, 720)
+        if size.X <= 0 or size.Y <= 0 then
+            size = Vector2.new(1280, 720)
+        end
+        return size
+    end
+
+    local screen = screenSize()
+    local mainWidth = math.clamp(math.floor(screen.X * 0.45), 300, 460)
+    local mainHeight = math.clamp(math.floor(screen.Y * 0.52), 210, 320)
+    local iconSize = 46
+
     local gui = Instance.new("ScreenGui")
     gui.Name = "RemoteSpyUI"
     gui.ResetOnSpawn = false
@@ -285,8 +299,13 @@ local function createUI()
 
     local main = Instance.new("Frame")
     main.Name = "Main"
-    main.Size = UDim2.new(0, 560, 0, 360)
-    main.Position = UDim2.new(0.5, -280, 0.5, -180)
+    main.Size = UDim2.new(0, mainWidth, 0, mainHeight)
+    main.Position = UDim2.new(
+        0,
+        math.floor((screen.X - mainWidth) / 2),
+        0,
+        math.floor((screen.Y - mainHeight) / 2)
+    )
     main.BackgroundColor3 = Color3.fromRGB(18, 20, 26)
     main.BorderSizePixel = 0
     main.Parent = gui
@@ -302,7 +321,7 @@ local function createUI()
 
     local bar = Instance.new("Frame")
     bar.Name = "TitleBar"
-    bar.Size = UDim2.new(1, 0, 0, 32)
+    bar.Size = UDim2.new(1, 0, 0, 26)
     bar.BackgroundColor3 = Color3.fromRGB(28, 31, 40)
     bar.BorderSizePixel = 0
     bar.Parent = main
@@ -313,24 +332,36 @@ local function createUI()
 
     local title = Instance.new("TextLabel")
     title.BackgroundTransparency = 1
-    title.Position = UDim2.new(0, 12, 0, 0)
-    title.Size = UDim2.new(0, 220, 1, 0)
+    title.Position = UDim2.new(0, 10, 0, 0)
+    title.Size = UDim2.new(0, 160, 1, 0)
     title.Font = Enum.Font.GothamBold
     title.Text = "Remote Spy"
-    title.TextSize = 14
+    title.TextSize = 12
     title.TextColor3 = Color3.fromRGB(235, 238, 245)
     title.TextXAlignment = Enum.TextXAlignment.Left
     title.Parent = bar
 
+    local statusLabel = Instance.new("TextLabel")
+    statusLabel.BackgroundTransparency = 1
+    statusLabel.AnchorPoint = Vector2.new(1, 0.5)
+    statusLabel.Position = UDim2.new(1, -10, 0.5, 0)
+    statusLabel.Size = UDim2.new(0, 160, 1, 0)
+    statusLabel.Font = Enum.Font.Gotham
+    statusLabel.TextSize = 11
+    statusLabel.TextColor3 = Color3.fromRGB(150, 160, 180)
+    statusLabel.TextXAlignment = Enum.TextXAlignment.Right
+    statusLabel.Text = "0 logs"
+    statusLabel.Parent = bar
+
     local controls = Instance.new("Frame")
     controls.BackgroundTransparency = 1
-    controls.Position = UDim2.new(0, 12, 0, 40)
-    controls.Size = UDim2.new(1, -24, 0, 30)
+    controls.Position = UDim2.new(0, 10, 0, 32)
+    controls.Size = UDim2.new(1, -20, 0, 24)
     controls.Parent = main
 
     local layout = Instance.new("UIListLayout")
     layout.FillDirection = Enum.FillDirection.Horizontal
-    layout.Padding = UDim.new(0, 8)
+    layout.Padding = UDim.new(0, 6)
     layout.VerticalAlignment = Enum.VerticalAlignment.Center
     layout.SortOrder = Enum.SortOrder.LayoutOrder
     layout.Parent = controls
@@ -341,56 +372,45 @@ local function createUI()
         button.BackgroundColor3 = Color3.fromRGB(42, 46, 60)
         button.BorderSizePixel = 0
         button.Font = Enum.Font.GothamMedium
-        button.TextSize = 13
+        button.TextSize = 11
         button.TextColor3 = Color3.fromRGB(235, 238, 245)
         button.Text = text
         button.LayoutOrder = order
         button.Parent = controls
         local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 6)
+        corner.CornerRadius = UDim.new(0, 5)
         corner.Parent = button
         return button
     end
 
-    local toggleBtn = makeButton("Spy: ON", 95, 1)
-    local copyBtn = makeButton("Copy Logs", 100, 2)
-    local clearBtn = makeButton("Clear Logs", 100, 3)
-
-    local statusLabel = Instance.new("TextLabel")
-    statusLabel.BackgroundTransparency = 1
-    statusLabel.Size = UDim2.new(0, 200, 1, 0)
-    statusLabel.Font = Enum.Font.Gotham
-    statusLabel.TextSize = 12
-    statusLabel.TextColor3 = Color3.fromRGB(150, 160, 180)
-    statusLabel.TextXAlignment = Enum.TextXAlignment.Right
-    statusLabel.Text = "0 logs"
-    statusLabel.LayoutOrder = 4
-    statusLabel.Parent = controls
+    local toggleBtn = makeButton("Spy: ON", 74, 1)
+    local copyBtn = makeButton("Copy Logs", 84, 2)
+    local clearBtn = makeButton("Clear Logs", 84, 3)
 
     local scroll = Instance.new("ScrollingFrame")
     scroll.Name = "LogView"
-    scroll.Position = UDim2.new(0, 12, 0, 80)
-    scroll.Size = UDim2.new(1, -24, 1, -92)
+    scroll.Position = UDim2.new(0, 10, 0, 62)
+    scroll.Size = UDim2.new(1, -20, 1, -70)
     scroll.BackgroundColor3 = Color3.fromRGB(12, 14, 18)
     scroll.BorderSizePixel = 0
-    scroll.ScrollBarThickness = 6
+    scroll.ScrollBarThickness = 5
     scroll.ScrollBarImageColor3 = Color3.fromRGB(90, 95, 115)
     scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
     scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
     scroll.Parent = main
 
     local scrollCorner = Instance.new("UICorner")
-    scrollCorner.CornerRadius = UDim.new(0, 6)
+    scrollCorner.CornerRadius = UDim.new(0, 5)
     scrollCorner.Parent = scroll
 
     local content = Instance.new("TextLabel")
     content.Name = "Content"
     content.BackgroundTransparency = 1
-    content.Position = UDim2.new(0, 8, 0, 6)
-    content.Size = UDim2.new(1, -16, 0, 0)
+    content.Position = UDim2.new(0, 6, 0, 4)
+    content.Size = UDim2.new(1, -12, 0, 0)
     content.AutomaticSize = Enum.AutomaticSize.Y
     content.Font = Enum.Font.Code
-    content.TextSize = 13
+    content.TextSize = 11
     content.TextColor3 = Color3.fromRGB(205, 212, 225)
     content.TextXAlignment = Enum.TextXAlignment.Left
     content.TextYAlignment = Enum.TextYAlignment.Top
@@ -398,19 +418,52 @@ local function createUI()
     content.Text = ""
     content.Parent = scroll
 
-    local function refreshToggle()
-        toggleBtn.Text = Spy.Enabled and "Spy: ON" or "Spy: OFF"
-        toggleBtn.BackgroundColor3 = Spy.Enabled
+    local icon = Instance.new("TextButton")
+    icon.Name = "ToggleIcon"
+    icon.Size = UDim2.new(0, iconSize, 0, iconSize)
+    icon.Position = UDim2.new(0, screen.X - iconSize - 14, 0, math.floor(screen.Y * 0.3))
+    icon.BackgroundColor3 = Color3.fromRGB(34, 120, 72)
+    icon.BorderSizePixel = 0
+    icon.AutoButtonColor = false
+    icon.Font = Enum.Font.GothamBold
+    icon.TextSize = 12
+    icon.TextColor3 = Color3.fromRGB(240, 244, 250)
+    icon.Text = "ON"
+    icon.ZIndex = 5
+    icon.Parent = gui
+
+    local iconCorner = Instance.new("UICorner")
+    iconCorner.CornerRadius = UDim.new(1, 0)
+    iconCorner.Parent = icon
+
+    local iconStroke = Instance.new("UIStroke")
+    iconStroke.Thickness = 2
+    iconStroke.Color = Color3.fromRGB(120, 220, 160)
+    iconStroke.Parent = icon
+
+    local function refreshState()
+        local enabled = Spy.Enabled
+        toggleBtn.Text = enabled and "Spy: ON" or "Spy: OFF"
+        toggleBtn.BackgroundColor3 = enabled
             and Color3.fromRGB(34, 120, 72)
             or Color3.fromRGB(110, 45, 45)
+        icon.Text = enabled and "ON" or "OFF"
+        icon.BackgroundColor3 = enabled
+            and Color3.fromRGB(34, 120, 72)
+            or Color3.fromRGB(110, 45, 45)
+        iconStroke.Color = enabled
+            and Color3.fromRGB(120, 220, 160)
+            or Color3.fromRGB(190, 95, 95)
     end
 
-    refreshToggle()
-
-    toggleBtn.MouseButton1Click:Connect(function()
+    local function toggleSpy()
         Spy.Enabled = not Spy.Enabled
-        refreshToggle()
-    end)
+        refreshState()
+    end
+
+    refreshState()
+
+    toggleBtn.MouseButton1Click:Connect(toggleSpy)
 
     clearBtn.MouseButton1Click:Connect(function()
         Spy.Clear()
@@ -434,39 +487,97 @@ local function createUI()
         end
     end)
 
-    local dragging = false
-    local dragStart
-    local startPos
+    local userInputService = game:GetService("UserInputService")
+
+    local mainDragging = false
+    local mainPressPos
+    local mainStartPos
     bar.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            dragStart = input.Position
-            startPos = main.Position
-            local endConnection
-            endConnection = input.Changed:Connect(function()
+            mainDragging = true
+            mainPressPos = input.Position
+            mainStartPos = main.Position
+            local endConn
+            endConn = input.Changed:Connect(function()
                 if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                    endConnection:Disconnect()
+                    mainDragging = false
+                    endConn:Disconnect()
                 end
             end)
         end
     end)
 
-    local userInputService = game:GetService("UserInputService")
-    userInputService.InputChanged:Connect(function(input)
-        if not dragging then
-            return
-        end
-        if input.UserInputType == Enum.UserInputType.MouseMovement
+    local iconDragging = false
+    local iconMoved = false
+    local iconPressPos
+    local iconStartPos
+    local iconTouchInput
+    icon.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
             or input.UserInputType == Enum.UserInputType.Touch then
-            local delta = input.Position - dragStart
-            main.Position = UDim2.new(
-                startPos.X.Scale,
-                startPos.X.Offset + delta.X,
-                startPos.Y.Scale,
-                startPos.Y.Offset + delta.Y
-            )
+            iconDragging = true
+            iconMoved = false
+            iconPressPos = input.Position
+            iconStartPos = icon.Position
+            iconTouchInput = input.UserInputType == Enum.UserInputType.Touch and input or nil
+            local endConn
+            endConn = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    iconDragging = false
+                    endConn:Disconnect()
+                    local wasTap = not iconMoved
+                    iconTouchInput = nil
+                    if wasTap then
+                        toggleSpy()
+                    end
+                end
+            end)
+        end
+    end)
+
+    userInputService.InputChanged:Connect(function(input)
+        if mainDragging then
+            if input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch then
+                local size = screenSize()
+                local delta = input.Position - mainPressPos
+                local x = math.clamp(
+                    mainStartPos.X.Offset + delta.X,
+                    0,
+                    math.max(0, size.X - mainWidth)
+                )
+                local y = math.clamp(
+                    mainStartPos.Y.Offset + delta.Y,
+                    0,
+                    math.max(0, size.Y - mainHeight)
+                )
+                main.Position = UDim2.new(0, x, 0, y)
+            end
+        end
+        if iconDragging then
+            local isMouse = input.UserInputType == Enum.UserInputType.MouseMovement
+            local isTouch = input.UserInputType == Enum.UserInputType.Touch and input == iconTouchInput
+            if isMouse or isTouch then
+                local delta = input.Position - iconPressPos
+                if not iconMoved and delta.Magnitude >= 6 then
+                    iconMoved = true
+                end
+                if iconMoved then
+                    local size = screenSize()
+                    local x = math.clamp(
+                        iconStartPos.X.Offset + delta.X,
+                        0,
+                        math.max(0, size.X - iconSize)
+                    )
+                    local y = math.clamp(
+                        iconStartPos.Y.Offset + delta.Y,
+                        0,
+                        math.max(0, size.Y - iconSize)
+                    )
+                    icon.Position = UDim2.new(0, x, 0, y)
+                end
+            end
         end
     end)
 
@@ -479,7 +590,7 @@ local function createUI()
             task.wait(0.35)
             if Spy.Enabled ~= lastEnabled then
                 lastEnabled = Spy.Enabled
-                refreshToggle()
+                refreshState()
             end
             local logs = Spy.Logs
             local lastId = logs[#logs] and logs[#logs].id or 0
