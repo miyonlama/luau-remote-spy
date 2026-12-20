@@ -1,8 +1,8 @@
 --!nocheck
--- hub-version: 5
+-- hub-version: 6
 -- BGS Hub: chest auto-collect, island flight and remote spy in one panel.
 
-local HUB_VERSION = 5
+local HUB_VERSION = 6
 local HUB_RAW_URL = "https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/hub.luau"
 
 local Players = game:GetService("Players")
@@ -701,7 +701,7 @@ local tabDefs = {
 	},
 	Event = {
 		title = "Event",
-		subtitle = "Unlock all islands · fly 1 m to 1531 m in 1 s · Jumping/Freefall",
+		subtitle = "Unlock all islands · fly 1 m to 1531 m (Y 10→15310) in 1 s · Jumping/Freefall",
 	},
 	Debug = {
 		title = "Debug",
@@ -968,9 +968,10 @@ mk("UIListLayout", {
 local ON_BG = Color3.fromRGB(36, 98, 66)
 local OFF_BG = Color3.fromRGB(48, 42, 72)
 
-local EVENT_START_Y = 1
-local EVENT_END_Y = 1531
-local EVENT_SPEED = 1530
+-- World Y is 10x the height counter: 1 m = Y 10, 1531 m = Y 15310.
+local EVENT_START_Y = 10
+local EVENT_END_Y = 15310
+local EVENT_SPEED = 15300
 
 local eventState = {
 	flying = false,
@@ -1011,7 +1012,7 @@ local function refreshEventUI()
 		return
 	end
 	eventBtn.BackgroundColor3 = eventState.flying and ON_BG or OFF_BG
-	eventStatus.Text = string.format("%s · %.0f m / %d m", eventState.state, eventState.height, EVENT_END_Y)
+	eventStatus.Text = string.format("%s · %.0f m / %d m", eventState.state, eventState.height / 10, EVENT_END_Y / 10)
 	if eventState.flying then
 		eventStatus.TextColor3 = COLORS.accent
 	elseif eventState.state == "done" then
@@ -1100,7 +1101,7 @@ label(eventCard, {
 	TextSize = 13,
 })
 label(eventCard, {
-	Text = "Fly the character from 1 m to 1531 m, bottom to top, in Jumping/Freefall state (Christmas World). Finishes in 1 second.",
+	Text = "Fly the character from 1 m to 1531 m (Y 10 to 15310 studs), bottom to top, in Jumping/Freefall state (Christmas World). Finishes in 1 second.",
 	Position = UDim2.fromOffset(16, 28),
 	Size = UDim2.new(1, -160, 0, 32),
 	TextSize = 11,
@@ -1114,7 +1115,7 @@ eventBtn = button(eventCard, {
 	TextSize = 11,
 })
 eventStatus = label(eventCard, {
-	Text = string.format("idle · %d m / %d m", EVENT_START_Y, EVENT_END_Y),
+	Text = string.format("idle · %d m / %d m", EVENT_START_Y / 10, EVENT_END_Y / 10),
 	Position = UDim2.fromOffset(16, 78),
 	Size = UDim2.new(1, -32, 0, 18),
 	TextSize = 11,
