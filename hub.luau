@@ -1,8 +1,8 @@
 --!nocheck
--- hub-version: 7
+-- hub-version: 8
 -- BGS Hub: chest auto-collect, island flight and remote spy in one panel.
 
-local HUB_VERSION = 7
+local HUB_VERSION = 8
 local HUB_RAW_URL = "https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/hub.luau"
 
 local Players = game:GetService("Players")
@@ -701,7 +701,7 @@ local tabDefs = {
 	},
 	Event = {
 		title = "Event",
-		subtitle = "Unlock all islands · fly 1 m to 1531 m (Y 10→15310) ~102 s · Jumping/Freefall",
+		subtitle = "Unlock all islands · fly 1 m to 1684 m (Y 10→16841) ~56 s · noclip · Jumping/Freefall",
 	},
 	Debug = {
 		title = "Debug",
@@ -968,10 +968,10 @@ mk("UIListLayout", {
 local ON_BG = Color3.fromRGB(36, 98, 66)
 local OFF_BG = Color3.fromRGB(48, 42, 72)
 
--- World Y is 10x the height counter: 1 m = Y 10, 1531 m = Y 15310.
+-- World Y is 10x the height counter: 1 m = Y 10, 1684.1 m = Y 16841.
 local EVENT_START_Y = 10
-local EVENT_END_Y = 15310
-local EVENT_SPEED = 150
+local EVENT_END_Y = 16841
+local EVENT_SPEED = 300
 
 local eventState = {
 	flying = false,
@@ -984,6 +984,29 @@ local flightConn
 local eventBtn
 local eventStatus
 local eventBar
+local noclipSaved = {}
+
+local function applyNoclip(char)
+	for _, desc in ipairs(char:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			if noclipSaved[desc] == nil then
+				noclipSaved[desc] = desc.CanCollide
+			end
+			desc.CanCollide = false
+		end
+	end
+end
+
+local function clearNoclip()
+	for part, original in pairs(noclipSaved) do
+		if part.Parent then
+			pcall(function()
+				part.CanCollide = original
+			end)
+		end
+	end
+	table.clear(noclipSaved)
+end
 
 local function christmasColumn()
 	local floating = workspace:FindFirstChild("FloatingIslands")
@@ -1012,7 +1035,8 @@ local function refreshEventUI()
 		return
 	end
 	eventBtn.BackgroundColor3 = eventState.flying and ON_BG or OFF_BG
-	eventStatus.Text = string.format("%s · %.0f m / %d m", eventState.state, eventState.height / 10, EVENT_END_Y / 10)
+	eventStatus.Text =
+		string.format("%s · %.0f m / %.0f m", eventState.state, eventState.height / 10, EVENT_END_Y / 10)
 	if eventState.flying then
 		eventStatus.TextColor3 = COLORS.accent
 	elseif eventState.state == "done" then
@@ -1028,6 +1052,7 @@ local function stopFlight(reason)
 		flightConn:Disconnect()
 		flightConn = nil
 	end
+	clearNoclip()
 	eventState.flying = false
 	eventState.state = reason or eventState.state
 	refreshEventUI()
@@ -1055,11 +1080,12 @@ local function startFlight()
 	eventState.flying = true
 	eventState.height = y
 	eventState.state = "flying"
+	pcall(applyNoclip, char)
 	hrp.CFrame = CFrame.new(baseX, y, baseZ)
 	pcall(function()
 		humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 	end)
-	addActivity("Unlock all islands: 1m -> 1531m", "ok")
+	addActivity("Unlock all islands: 1m -> 1684m (noclip)", "ok")
 	flightConn = RunService.RenderStepped:Connect(function(dt)
 		if not eventState.flying then
 			return
@@ -1074,6 +1100,7 @@ local function startFlight()
 		end
 		y = math.min(EVENT_END_Y, y + eventState.speed * math.min(dt, 0.05))
 		eventState.height = y
+		pcall(applyNoclip, c)
 		local humanoidState = hum:GetState()
 		if humanoidState ~= Enum.HumanoidStateType.Jumping and humanoidState ~= Enum.HumanoidStateType.Freefall then
 			pcall(function()
@@ -1086,7 +1113,7 @@ local function startFlight()
 		end)
 		if y >= EVENT_END_Y then
 			stopFlight("done")
-			addActivity("Unlock all islands: reached 1531m", "ok")
+			addActivity("Unlock all islands: reached 1684m", "ok")
 		end
 	end)
 	refreshEventUI()
@@ -1101,7 +1128,7 @@ label(eventCard, {
 	TextSize = 13,
 })
 label(eventCard, {
-	Text = "Fly the character from 1 m to 1531 m (Y 10 to 15310 studs), bottom to top, in Jumping/Freefall state (Christmas World). Slow flight so the server detects each island (~102 s).",
+	Text = "Fly the character from 1 m to 1684 m (Y 10 to 16841 studs), bottom to top, in Jumping/Freefall state with noclip (Christmas World). 300 studs/s so the server detects each island (~56 s).",
 	Position = UDim2.fromOffset(16, 28),
 	Size = UDim2.new(1, -160, 0, 32),
 	TextSize = 11,
@@ -1115,7 +1142,7 @@ eventBtn = button(eventCard, {
 	TextSize = 11,
 })
 eventStatus = label(eventCard, {
-	Text = string.format("idle · %d m / %d m", EVENT_START_Y / 10, EVENT_END_Y / 10),
+	Text = string.format("idle · %.0f m / %.0f m", EVENT_START_Y / 10, EVENT_END_Y / 10),
 	Position = UDim2.fromOffset(16, 78),
 	Size = UDim2.new(1, -32, 0, 18),
 	TextSize = 11,
