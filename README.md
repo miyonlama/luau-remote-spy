@@ -17,7 +17,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/miyonlama/luau-remote
 Hub panels:
 
 - **Chests**: Auto Collect, Pass Sweep, Teleport fallback toggles; live chest island list (found / ready) scanned from `Workspace.FloatingIslands`; footer shows islands, ready count, sends, pass status.
-- **Event**: **Unlock All Islands** button flies the character from 1 m to 1531 m (Y 10 to 15310 studs; world Y is 10x the height counter) in 1 second (15300 studs/s), keeping Humanoid in Jumping/Freefall state; starts at the `Workspace.FloatingIslands.Christmas World` column centre (falls back to current X/Z); progress bar and height readout in metres; click again to stop. Character reset or hub unload stops the flight.
+- **Event**: **Unlock All Islands** button flies the character from 1 m to 1531 m (Y 10 to 15310 studs; world Y is 10x the height counter) at 150 studs/s (~102 s), keeping Humanoid in Jumping/Freefall state; starts at the `Workspace.FloatingIslands.Christmas World` column centre (falls back to current X/Z); progress bar and height readout in metres; click again to stop. Character reset or hub unload stops the flight. Speed is live-editable at `getgenv().BGSHub.Event.speed`.
 - **Debug**: script version with hosted `hub-version` check; self-test (remotes present, spy hooks installed, chest islands found, `GetPlayerPasses` resolved; copies report); remote spy log with Spy ON/OFF, Copy, Clear; activity log with Copy.
 - Window: draggable header, `-` minimize to floating draggable **HUB** button, `x` unloads UI and stops loops, `RightShift` toggles visibility.
 - State exposed as `getgenv().BGSHub` (`Version`, `Spy`, `State`, `Event`, `Activity`, `Destroy`). Re-running destroys the old hub, reuses live spy hooks, and re-creates the UI.

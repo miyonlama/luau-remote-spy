@@ -1,8 +1,8 @@
 --!nocheck
--- hub-version: 6
+-- hub-version: 7
 -- BGS Hub: chest auto-collect, island flight and remote spy in one panel.
 
-local HUB_VERSION = 6
+local HUB_VERSION = 7
 local HUB_RAW_URL = "https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/hub.luau"
 
 local Players = game:GetService("Players")
@@ -701,7 +701,7 @@ local tabDefs = {
 	},
 	Event = {
 		title = "Event",
-		subtitle = "Unlock all islands · fly 1 m to 1531 m (Y 10→15310) in 1 s · Jumping/Freefall",
+		subtitle = "Unlock all islands · fly 1 m to 1531 m (Y 10→15310) ~102 s · Jumping/Freefall",
 	},
 	Debug = {
 		title = "Debug",
@@ -971,7 +971,7 @@ local OFF_BG = Color3.fromRGB(48, 42, 72)
 -- World Y is 10x the height counter: 1 m = Y 10, 1531 m = Y 15310.
 local EVENT_START_Y = 10
 local EVENT_END_Y = 15310
-local EVENT_SPEED = 15300
+local EVENT_SPEED = 150
 
 local eventState = {
 	flying = false,
@@ -1072,7 +1072,7 @@ local function startFlight()
 			addActivity("Unlock all islands: character reset", "warn")
 			return
 		end
-		y = math.min(EVENT_END_Y, y + eventState.speed * math.min(dt, 0.1))
+		y = math.min(EVENT_END_Y, y + eventState.speed * math.min(dt, 0.05))
 		eventState.height = y
 		local humanoidState = hum:GetState()
 		if humanoidState ~= Enum.HumanoidStateType.Jumping and humanoidState ~= Enum.HumanoidStateType.Freefall then
@@ -1101,7 +1101,7 @@ label(eventCard, {
 	TextSize = 13,
 })
 label(eventCard, {
-	Text = "Fly the character from 1 m to 1531 m (Y 10 to 15310 studs), bottom to top, in Jumping/Freefall state (Christmas World). Finishes in 1 second.",
+	Text = "Fly the character from 1 m to 1531 m (Y 10 to 15310 studs), bottom to top, in Jumping/Freefall state (Christmas World). Slow flight so the server detects each island (~102 s).",
 	Position = UDim2.fromOffset(16, 28),
 	Size = UDim2.new(1, -160, 0, 32),
 	TextSize = 11,
