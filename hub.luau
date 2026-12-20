@@ -1,8 +1,8 @@
 --!nocheck
--- hub-version: 4
+-- hub-version: 5
 -- BGS Hub: chest auto-collect, island flight and remote spy in one panel.
 
-local HUB_VERSION = 4
+local HUB_VERSION = 5
 local HUB_RAW_URL = "https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/hub.luau"
 
 local Players = game:GetService("Players")
@@ -701,7 +701,7 @@ local tabDefs = {
 	},
 	Event = {
 		title = "Event",
-		subtitle = "Unlock all islands · fly 1 m to 1531 m · Jumping/Freefall",
+		subtitle = "Unlock all islands · fly 1 m to 1531 m in 1 s · Jumping/Freefall",
 	},
 	Debug = {
 		title = "Debug",
@@ -970,7 +970,7 @@ local OFF_BG = Color3.fromRGB(48, 42, 72)
 
 local EVENT_START_Y = 1
 local EVENT_END_Y = 1531
-local EVENT_SPEED = 60
+local EVENT_SPEED = 1530
 
 local eventState = {
 	flying = false,
@@ -1100,7 +1100,7 @@ label(eventCard, {
 	TextSize = 13,
 })
 label(eventCard, {
-	Text = "Fly the character from 1 m to 1531 m, bottom to top, in Jumping/Freefall state (Christmas World).",
+	Text = "Fly the character from 1 m to 1531 m, bottom to top, in Jumping/Freefall state (Christmas World). Finishes in 1 second.",
 	Position = UDim2.fromOffset(16, 28),
 	Size = UDim2.new(1, -160, 0, 32),
 	TextSize = 11,
