@@ -1,8 +1,8 @@
 --!nocheck
--- hub-version: 8
+-- hub-version: 9
 -- BGS Hub: chest auto-collect, island flight and remote spy in one panel.
 
-local HUB_VERSION = 8
+local HUB_VERSION = 9
 local HUB_RAW_URL = "https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/hub.luau"
 
 local Players = game:GetService("Players")
@@ -24,6 +24,54 @@ local remoteFunction = ReplicatedStorage:WaitForChild("NetworkRemoteFunction")
 local oldHub = genv.BGSHub
 if oldHub and oldHub.Destroy then
 	pcall(oldHub.Destroy)
+end
+
+-- Persistent settings: executor file API, all defaults off on a fresh device.
+
+local CONFIG_PATH = "bgs_hub_config.json"
+local HttpService = game:GetService("HttpService")
+local readFile = type(readfile) == "function" and readfile or nil
+local writeFile = type(writefile) == "function" and writefile or nil
+local fileExists = type(isfile) == "function" and isfile or nil
+local savedConfig = {
+	spy = false,
+	autoCollect = false,
+	passSweep = false,
+	teleportFallback = false,
+	eventSpeed = nil,
+}
+
+do
+	local canRead = readFile ~= nil
+	if canRead and fileExists then
+		local okExists, exists = pcall(fileExists, CONFIG_PATH)
+		canRead = okExists and exists == true
+	end
+	if canRead then
+		local ok, raw = pcall(readFile, CONFIG_PATH)
+		if ok and type(raw) == "string" and #raw > 0 then
+			local okDecode, decoded = pcall(function()
+				return HttpService:JSONDecode(raw)
+			end)
+			if okDecode and type(decoded) == "table" then
+				if type(decoded.spy) == "boolean" then
+					savedConfig.spy = decoded.spy
+				end
+				if type(decoded.autoCollect) == "boolean" then
+					savedConfig.autoCollect = decoded.autoCollect
+				end
+				if type(decoded.passSweep) == "boolean" then
+					savedConfig.passSweep = decoded.passSweep
+				end
+				if type(decoded.teleportFallback) == "boolean" then
+					savedConfig.teleportFallback = decoded.teleportFallback
+				end
+				if type(decoded.eventSpeed) == "number" then
+					savedConfig.eventSpeed = math.clamp(decoded.eventSpeed, 10, 3000)
+				end
+			end
+		end
+	end
 end
 
 -- Remote spy engine
@@ -123,7 +171,7 @@ end
 local function buildSpy()
 	local Spy = {
 		Logs = {},
-		Enabled = true,
+		Enabled = false,
 		Verbose = false,
 		MaxLogs = 500,
 		UiMaxLines = 60,
@@ -307,7 +355,7 @@ local function buildSpy()
 end
 
 local Spy = buildSpy()
-Spy.Enabled = true
+Spy.Enabled = savedConfig.spy
 
 -- Chest auto-collect engine
 
@@ -324,9 +372,9 @@ local WORLD_CHESTS = {
 }
 
 local chestState = {
-	autoCollect = true,
-	passSweep = false,
-	teleportFallback = true,
+	autoCollect = savedConfig.autoCollect,
+	passSweep = savedConfig.passSweep,
+	teleportFallback = savedConfig.teleportFallback,
 	pass = "?",
 	sent = 0,
 	last = "-",
@@ -881,7 +929,7 @@ label(controlsCard, {
 local autoBtn = button(controlsCard, {
 	Size = UDim2.fromOffset(108, 28),
 	Position = UDim2.new(1, -124, 0, 11),
-	Text = "ON",
+	Text = "OFF",
 	TextSize = 11,
 })
 makeSeparator(controlsCard, 54)
@@ -925,7 +973,7 @@ label(controlsCard, {
 local tpBtn = button(controlsCard, {
 	Size = UDim2.fromOffset(108, 28),
 	Position = UDim2.new(1, -124, 0, 115),
-	Text = "ON",
+	Text = "OFF",
 	TextSize = 11,
 })
 
@@ -977,8 +1025,24 @@ local eventState = {
 	flying = false,
 	height = EVENT_START_Y,
 	state = "idle",
-	speed = EVENT_SPEED,
+	speed = savedConfig.eventSpeed or EVENT_SPEED,
 }
+
+local function saveConfig()
+	if not writeFile then
+		return
+	end
+	local payload = {
+		spy = Spy.Enabled,
+		autoCollect = chestState.autoCollect,
+		passSweep = chestState.passSweep,
+		teleportFallback = chestState.teleportFallback,
+		eventSpeed = eventState.speed,
+	}
+	pcall(function()
+		writeFile(CONFIG_PATH, HttpService:JSONEncode(payload))
+	end)
+end
 
 local flightConn
 local eventBtn
@@ -1059,6 +1123,7 @@ local function stopFlight(reason)
 end
 
 local function startFlight()
+	saveConfig()
 	if eventState.flying then
 		stopFlight("stopped")
 		addActivity("Unlock all islands stopped", "info")
@@ -1229,7 +1294,7 @@ local spyCount = label(spyCard, {
 local spyToggle = button(spyCard, {
 	Size = UDim2.fromOffset(76, 26),
 	Position = UDim2.new(1, -232, 0, 8),
-	Text = "Spy: ON",
+	Text = "Spy: OFF",
 	TextSize = 11,
 })
 local spyCopy = button(spyCard, {
@@ -1448,6 +1513,7 @@ local function destroy()
 	uiState.stopped = true
 	chestState.stopped = true
 	stopFlight("stopped")
+	saveConfig()
 	Spy.Enabled = false
 	if Spy.Unhook then
 		pcall(Spy.Unhook)
@@ -1485,6 +1551,7 @@ end
 
 autoBtn.Activated:Connect(function()
 	chestState.autoCollect = not chestState.autoCollect
+	saveConfig()
 	refreshChestButtons()
 	addActivity(
 		"Auto chest collect " .. (chestState.autoCollect and "ON" or "OFF"),
@@ -1497,12 +1564,14 @@ passBtn.Activated:Connect(function()
 	if chestState.passSweep then
 		chestState.nextPass = 0
 	end
+	saveConfig()
 	refreshChestButtons()
 	addActivity("Pass sweep " .. (chestState.passSweep and "ON" or "OFF"), chestState.passSweep and "ok" or "info")
 end)
 
 tpBtn.Activated:Connect(function()
 	chestState.teleportFallback = not chestState.teleportFallback
+	saveConfig()
 	refreshChestButtons()
 	addActivity("Teleport fallback " .. (chestState.teleportFallback and "ON" or "OFF"), "info")
 end)
@@ -1636,6 +1705,7 @@ end
 
 spyToggle.Activated:Connect(function()
 	Spy.Enabled = not Spy.Enabled
+	saveConfig()
 	refreshSpyButtons()
 	addActivity("Remote spy " .. (Spy.Enabled and "ON" or "OFF"), Spy.Enabled and "ok" or "info")
 end)

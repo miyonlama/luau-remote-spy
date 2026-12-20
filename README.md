@@ -16,7 +16,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/miyonlama/luau-remote
 
 Hub panels:
 
-- **Chests**: Auto Collect, Pass Sweep, Teleport fallback toggles; live chest island list (found / ready) scanned from `Workspace.FloatingIslands`; footer shows islands, ready count, sends, pass status.
+- **Chests**: Auto Collect, Pass Sweep, Teleport fallback toggles (OFF by default); live chest island list (found / ready) scanned from `Workspace.FloatingIslands`; footer shows islands, ready count, sends, pass status.
+- **Settings memory**: toggles and Event speed save locally to `bgs_hub_config.json` through the executor's `writefile`/`readfile` (`isfile` checked when present); fresh device or missing/invalid file starts everything OFF and speed at 300. Saves on each toggle, flight start, and hub unload; without file APIs the hub runs in-memory only.
 - **Event**: **Unlock All Islands** button flies the character from 1 m to 1684 m (Y 10 to 16841 studs; world Y is 10x the height counter) at 300 studs/s (~56 s) with noclip (character part `CanCollide` disabled during flight, originals restored on stop), keeping Humanoid in Jumping/Freefall state; starts at the `Workspace.FloatingIslands.Christmas World` column centre (falls back to current X/Z); progress bar and height readout in metres; click again to stop. Character reset or hub unload stops the flight and restores collisions. Speed is live-editable at `getgenv().BGSHub.Event.speed`.
 - **Debug**: script version with hosted `hub-version` check; self-test (remotes present, spy hooks installed, chest islands found, `GetPlayerPasses` resolved; copies report); remote spy log with Spy ON/OFF, Copy, Clear; activity log with Copy.
 - Window: draggable header, `-` minimize to floating draggable **HUB** button, `x` unloads UI and stops loops, `RightShift` toggles visibility.
