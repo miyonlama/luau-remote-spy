@@ -1,8 +1,8 @@
 --!nocheck
--- hub-version: 3
+-- hub-version: 4
 -- BGS Hub: chest auto-collect, island flight and remote spy in one panel.
 
-local HUB_VERSION = 3
+local HUB_VERSION = 4
 local HUB_RAW_URL = "https://raw.githubusercontent.com/miyonlama/luau-remote-spy/main/hub.luau"
 
 local Players = game:GetService("Players")
@@ -162,8 +162,14 @@ local function buildSpy()
 		end)
 	end
 
+	local wrappedSignals = setmetatable({}, { __mode = "k" })
+
 	local function wrapOnClientEvent(remote, signal)
-		return setmetatable({}, {
+		local cached = wrappedSignals[remote]
+		if cached then
+			return cached
+		end
+		local wrapper = setmetatable({}, {
 			__index = function(_, key)
 				if key == "Connect" or key == "Once" or key == "ConnectParallel" then
 					local connect = signal[key]
@@ -173,33 +179,32 @@ local function buildSpy()
 						end
 						return connect(signal, function(...)
 							local args = pack(...)
-							local entry = addLog("Incoming", "OnClientEvent", remote, args)
-							printEntry(entry)
-							local results = pack(callback(...))
-							if entry then
-								entry.result = results
-							end
-							return unpack_(results, 1, results.n)
+							pcall(function()
+								printEntry(addLog("Incoming", "OnClientEvent", remote, args))
+							end)
+							return callback(...)
 						end)
 					end
 				elseif key == "Wait" then
 					return function(_)
 						local args = pack(signal:Wait())
-						local entry = addLog("Incoming", "OnClientEvent", remote, args)
-						printEntry(entry)
+						pcall(function()
+							printEntry(addLog("Incoming", "OnClientEvent", remote, args))
+						end)
 						return unpack_(args, 1, args.n)
 					end
 				end
 				local value = signal[key]
 				if type(value) == "function" then
 					return function(_, ...)
-						local results = pack(value(signal, ...))
-						return unpack_(results, 1, results.n)
+						return value(signal, ...)
 					end
 				end
 				return value
 			end,
 		})
+		wrappedSignals[remote] = wrapper
+		return wrapper
 	end
 
 	Spy.Clear = function()
@@ -232,6 +237,7 @@ local function buildSpy()
 	end
 
 	if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "function" then
+		local originals = {}
 		local ok = pcall(function()
 			local oldNamecall
 			oldNamecall = hookmetamethod(
@@ -241,20 +247,21 @@ local function buildSpy()
 					if not Spy.Enabled then
 						return oldNamecall(self, ...)
 					end
-					local method = getnamecallmethod()
-					if (method == "FireServer" or method == "InvokeServer") and typeof_(self) == "Instance" then
-						local args = pack(...)
-						local entry = addLog("Outgoing", method, self, args)
-						local results = pack(oldNamecall(self, ...))
-						if entry then
-							entry.result = results
-							printEntry(entry)
-						end
-						return unpack_(results, 1, results.n)
+					if getnamecallmethod() ~= "FireServer" then
+						return oldNamecall(self, ...)
 					end
+					if type(checkcaller) == "function" and checkcaller() then
+						return oldNamecall(self, ...)
+					end
+					local args = pack(...)
+					pcall(function()
+						local entry = addLog("Outgoing", "FireServer", self, args)
+						printEntry(entry)
+					end)
 					return oldNamecall(self, ...)
 				end)
 			)
+			originals.namecall = oldNamecall
 
 			local oldIndex
 			oldIndex = hookmetamethod(
@@ -276,14 +283,30 @@ local function buildSpy()
 					return value
 				end)
 			)
+			originals.index = oldIndex
 		end)
 		Spy.Hooked = ok
+		Spy.Unhook = function()
+			Spy.Hooked = false
+			if originals.namecall then
+				pcall(function()
+					hookmetamethod(game, "__namecall", originals.namecall)
+				end)
+				originals.namecall = nil
+			end
+			if originals.index then
+				pcall(function()
+					hookmetamethod(game, "__index", originals.index)
+				end)
+				originals.index = nil
+			end
+		end
 	end
 
 	return Spy
 end
 
-local Spy = (oldHub and oldHub.Spy and oldHub.Spy.Hooked) and oldHub.Spy or buildSpy()
+local Spy = buildSpy()
 Spy.Enabled = true
 
 -- Chest auto-collect engine
@@ -1398,6 +1421,9 @@ local function destroy()
 	chestState.stopped = true
 	stopFlight("stopped")
 	Spy.Enabled = false
+	if Spy.Unhook then
+		pcall(Spy.Unhook)
+	end
 	for _, conn in ipairs(conns) do
 		pcall(function()
 			conn:Disconnect()

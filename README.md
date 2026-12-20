@@ -56,7 +56,9 @@ Auto chest collect panel: **Auto Collect** toggles `CollectChestReward` for each
 
 - Console printing is off by default (`Verbose = false`); UI refresh runs every 0.35s.
 - Log serialization is cached per entry; only visible entries are rendered during refresh.
+- Outgoing logging hooks `__namecall` for `FireServer` only and tail-returns the original call; results are not captured. `InvokeServer` is not intercepted because wrapping its yield inside the hook froze the client.
+- Hook logging runs inside `pcall` and skips the script's own calls with `checkcaller()`; the `__index` hook returns one cached `OnClientEvent` wrapper per remote.
+- `Unhook()` restores the original `__namecall` and `__index` metamethods; the hub calls it on unload, and re-running `remote_spy.luau` unhooks the previous copy first.
 - `__newindex` is not hooked, so incoming `OnClientInvoke` callbacks are not logged.
-- Requires a client executor exposing `hookmetamethod`, `getnamecallmethod`, and `getgenv`.
-- Inject once per session; re-running stacks hooks.
+- Requires a client executor exposing `hookmetamethod`, `getnamecallmethod`, `getgenv`, and normally `checkcaller`.
 - Incoming `OnClientEvent` connections made before injection are not captured.
